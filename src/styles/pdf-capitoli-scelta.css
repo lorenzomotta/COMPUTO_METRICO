@@ -1,0 +1,83 @@
+/* Finestra: scelta capitoli da stampare nel PDF */
+
+#pdf-capitoli-scelta-dialog {
+  width: min(560px, 94vw);
+  max-height: min(82vh, 720px);
+  overflow: hidden;
+}
+
+#pdf-capitoli-scelta-dialog .pdf-capitoli-scelta-note {
+  margin: 0 0 10px;
+}
+
+.pdf-capitoli-scelta-rapide {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.pdf-capitoli-scelta-rapide .btn-action {
+  min-height: 32px;
+  padding: 4px 12px;
+}
+
+#pdf-capitoli-scelta-lista {
+  max-height: min(48vh, 420px);
+  overflow: auto;
+  border: 1px solid #d5e0ef;
+  border-radius: 10px;
+  background: #f8fbff;
+  padding: 6px;
+}
+
+.pdf-capitoli-scelta-riga {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.pdf-capitoli-scelta-riga:hover {
+  background: #eaf2fb;
+}
+
+.pdf-capitoli-scelta-riga.livello-0 {
+  background: #e7eef8;
+  font-weight: 700;
+}
+
+.pdf-capitoli-scelta-riga.livello-1 {
+  padding-left: 26px;
+  background: #f4f8fc;
+}
+
+.pdf-capitoli-scelta-riga.livello-2 {
+  padding-left: 44px;
+  background: #fbfcfe;
+}
+
+.pdf-capitoli-scelta-riga input {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+}
+
+.pdf-capitoli-scelta-nome {
+  flex: 1 1 auto;
+  color: #1a2332;
+}
+
+.pdf-capitoli-scelta-conta {
+  flex: 0 0 auto;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #4a6280;
+}
+
+#pdf-capitoli-scelta-msg {
+  margin: 8px 0 0;
+  color: #9b1c1c;
+  font-weight: 600;
+}

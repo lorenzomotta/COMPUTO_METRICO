@@ -872,6 +872,34 @@
                 </table>
               </div>
             </section>
+            <div
+              id="voce-breve-popup"
+              class="voce-breve-popup"
+              hidden
+              role="dialog"
+              aria-modal="false"
+              aria-labelledby="voce-breve-popup-titolo"
+            >
+              <div class="voce-breve-popup-head">
+                <strong id="voce-breve-popup-titolo">Voce</strong>
+                <button type="button" id="voce-breve-popup-chiudi" class="btn-action btn-secondary">
+                  Chiudi
+                </button>
+              </div>
+              <p class="voce-breve-popup-etichetta">Voce per esteso</p>
+              <p id="voce-breve-popup-testo" class="voce-breve-popup-testo"></p>
+              <dl class="voce-breve-popup-meta">
+                <div>
+                  <dt>Unità di misura</dt>
+                  <dd id="voce-breve-popup-unita"></dd>
+                </div>
+                <div>
+                  <dt>Prezzo</dt>
+                  <dd id="voce-breve-popup-prezzo"></dd>
+                </div>
+              </dl>
+              <p class="voce-breve-popup-nota">Sola lettura. Per modificare usa il pulsante matita.</p>
+            </div>
           </section>
 
           <section id="vista-bim" class="view" hidden>
@@ -1492,6 +1520,31 @@
             <button type="submit" id="voce-capitolo-nuovo-ok" class="btn-action btn-inizia-computo">
               CREA
             </button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog
+        id="pdf-capitoli-scelta-dialog"
+        class="formula-dialog pdf-capitoli-scelta-dialog"
+        aria-modal="true"
+        aria-labelledby="pdf-capitoli-scelta-title"
+      >
+        <form id="pdf-capitoli-scelta-form">
+          <h3 id="pdf-capitoli-scelta-title">SCEGLI I CAPITOLI DA STAMPARE</h3>
+          <p class="pdf-capitoli-scelta-note">
+            Spunta i capitoli da mettere nel PDF. Puoi stamparne uno solo, alcuni, oppure tutti.
+            Se spunti un capitolo, si selezionano anche i livelli sotto.
+          </p>
+          <div class="pdf-capitoli-scelta-rapide">
+            <button type="button" id="pdf-capitoli-scelta-tutti" class="btn-action btn-secondary">Tutti</button>
+            <button type="button" id="pdf-capitoli-scelta-nessuno" class="btn-action btn-secondary">Nessuno</button>
+          </div>
+          <div id="pdf-capitoli-scelta-lista"></div>
+          <p id="pdf-capitoli-scelta-msg" hidden></p>
+          <div class="formula-dialog-actions">
+            <button type="button" id="pdf-capitoli-scelta-annulla" class="btn-action btn-delete">Annulla</button>
+            <button type="submit" id="pdf-capitoli-scelta-stampa" class="btn-action btn-secondary">Stampa PDF</button>
           </div>
         </form>
       </dialog>

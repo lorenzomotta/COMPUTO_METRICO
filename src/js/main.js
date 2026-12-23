@@ -45,6 +45,7 @@ import {
   catenaPadri,
   createCapitoloId,
   filtraGruppiConContenuto,
+  filtraGruppiPerCapitoliSelezionati,
   formatVoceNumeroCapitolo,
   getCapitoloById,
   idCapitoloEDiscendenti,
@@ -57,6 +58,8 @@ import {
   saveCapitoli,
   sortCapitoli,
 } from "./modules/archivioCapitoli.js";
+import { chiediCapitoliPerPdfStampa } from "./modules/pdfCapitoliScelta.js";
+import { mostraVoceBrevePopup } from "./modules/voceBrevePopup.js";
 import {
   buildCapitoliTemplatePayload,
   deleteCapitoliTemplateFile,
@@ -6554,7 +6557,7 @@ window.addEventListener("DOMContentLoaded", () => {
       cellPos.appendChild(inputPos);
       row.appendChild(cellPos);
       const cellVoceAbbrev = createCell(item.voceAbbreviata || "-");
-      cellVoceAbbrev.title = item.voce;
+      cellVoceAbbrev.title = "Tasto destro: voce completa, prezzo e unità";
       cellVoceAbbrev.classList.add("voci-cell-open-focus");
       if (derivataDaStrade) {
         cellVoceAbbrev.classList.add("voci-cell-from-strade");
@@ -8092,9 +8095,14 @@ window.addEventListener("DOMContentLoaded", () => {
     };
 
     const voicesGroups = filtraGruppiConContenuto(
-      buildVociGroupsByCapitolo(voci, archivioCapitoli),
+      filtraGruppiPerCapitoliSelezionati(
+        buildVociGroupsByCapitolo(voci, archivioCapitoli),
+        options.capitoliSelezionati,
+      ),
     );
     let totaleComplessivoComputo = 0;
+    /** @type {Map<string, number>} */
+    const totaliPerGruppoPdf = new Map();
     drawPageHeader();
     if (voicesGroups.length === 0) {
       drawText(marginLeft, y + 6, "Nessuna voce disponibile.", true, voceFontSize);
@@ -8389,6 +8397,10 @@ window.addEventListener("DOMContentLoaded", () => {
         y += detailLineH + 4.5;
         });
 
+        if (group.voci.length > 0) {
+          totaliPerGruppoPdf.set(group.key, totaleCapitolo);
+        }
+
         if (showPrices && group.voci.length > 0) {
           ensureSpace(detailLineH + 5);
           const labelCap =
@@ -8418,6 +8430,134 @@ window.addEventListener("DOMContentLoaded", () => {
           totalFontSize + 0.5,
         );
         y += detailLineH + 5.5;
+
+        const totaleRamo = (chiave) => {
+          let somma = Number(totaliPerGruppoPdf.get(chiave) || 0);
+          for (const g of voicesGroups) {
+            if ((g.antenati || []).includes(chiave)) {
+              somma += Number(totaliPerGruppoPdf.get(g.key) || 0);
+            }
+          }
+          return somma;
+        };
+
+        doc.addPage();
+        let yRiep = marginTop + 8;
+        const ensureSpazioRiepilogo = (needed) => {
+          if (yRiep + needed <= pageHeight - marginBottom) return;
+          doc.addPage();
+          yRiep = marginTop + 8;
+          drawText(marginLeft, yRiep, "RIEPILOGO", true, 12);
+          yRiep += 8;
+        };
+        drawText(marginLeft, yRiep, "RIEPILOGO", true, 12);
+        yRiep += 9;
+        drawText(marginLeft, yRiep, "Totali di capitolo", false, 9);
+        yRiep += 7;
+
+        const capitoliRadiceStampati = voicesGroups.filter(
+          (g) => g.capitolo != null && (Number(g.profondita) || 0) === 0,
+        );
+        for (const radice of capitoliRadiceStampati) {
+          const totRadice = totaleRamo(radice.key);
+          const figliConTotale = voicesGroups.filter(
+            (g) =>
+              g.capitolo != null &&
+              (g.antenati || []).includes(radice.key) &&
+              (totaliPerGruppoPdf.has(g.key) ||
+                voicesGroups.some(
+                  (altro) =>
+                    totaliPerGruppoPdf.has(altro.key) && (altro.antenati || []).includes(g.key),
+                )),
+          );
+          ensureSpazioRiepilogo(8);
+          const titoloRadice = `${radice.sequenzaLabel}  ${radice.capitolo.nome}`;
+          const titoloLines = doc.splitTextToSize(normalizePdfText(titoloRadice), contentWidth - 42);
+          titoloLines.forEach((line, idx) => {
+            ensureSpazioRiepilogo(6);
+            drawText(marginLeft, yRiep, line, true, 10);
+            if (idx === 0) {
+              drawTextRight(
+                pageWidth - marginRight,
+                yRiep,
+                `€. ${fmtEuroAmount(totRadice)}`,
+                true,
+                10,
+              );
+            }
+            yRiep += 5.4;
+          });
+
+          if (figliConTotale.length > 0) {
+            if (totaliPerGruppoPdf.has(radice.key)) {
+              ensureSpazioRiepilogo(6);
+              drawText(marginLeft + 8, yRiep, `Voci del capitolo ${radice.sequenzaLabel}`, false, 9);
+              drawTextRight(
+                pageWidth - marginRight,
+                yRiep,
+                `€. ${fmtEuroAmount(totaliPerGruppoPdf.get(radice.key) || 0)}`,
+                false,
+                9,
+              );
+              yRiep += 5;
+            }
+            for (const figlio of figliConTotale) {
+              const totFiglio = totaliPerGruppoPdf.has(figlio.key)
+                ? Number(totaliPerGruppoPdf.get(figlio.key) || 0)
+                : totaleRamo(figlio.key);
+              const xFiglio = marginLeft + 8 + (Number(figlio.profondita) || 1) * 4;
+              const titoloFiglio = `${figlio.sequenzaLabel}  ${figlio.capitolo.nome}`;
+              const figlioLines = doc.splitTextToSize(
+                normalizePdfText(titoloFiglio),
+                contentWidth - 50,
+              );
+              figlioLines.forEach((line, idx) => {
+                ensureSpazioRiepilogo(6);
+                drawText(xFiglio, yRiep, line, false, 9);
+                if (idx === 0) {
+                  drawTextRight(
+                    pageWidth - marginRight,
+                    yRiep,
+                    `€. ${fmtEuroAmount(totFiglio)}`,
+                    false,
+                    9,
+                  );
+                }
+                yRiep += 5;
+              });
+            }
+          }
+          yRiep += 2.2;
+        }
+
+        const gruppoSenza = voicesGroups.find((g) => g.key === CAPITOLO_SENZA_KEY);
+        if (gruppoSenza && totaliPerGruppoPdf.has(CAPITOLO_SENZA_KEY)) {
+          ensureSpazioRiepilogo(8);
+          drawText(marginLeft, yRiep, "Senza capitolo", true, 10);
+          drawTextRight(
+            pageWidth - marginRight,
+            yRiep,
+            `€. ${fmtEuroAmount(totaliPerGruppoPdf.get(CAPITOLO_SENZA_KEY) || 0)}`,
+            true,
+            10,
+          );
+          yRiep += 7;
+        }
+
+        ensureSpazioRiepilogo(12);
+        yRiep += 2;
+        doc.setDrawColor(40, 60, 90);
+        doc.setLineWidth(0.3);
+        doc.line(marginLeft, yRiep, pageWidth - marginRight, yRiep);
+        yRiep += 7;
+        drawText(marginLeft, yRiep, "TOTALE", true, 11);
+        drawTextRight(
+          pageWidth - marginRight,
+          yRiep,
+          `€. ${fmtEuroAmount(totaleComplessivoComputo)}`,
+          true,
+          11,
+        );
       }
     }
 
@@ -11698,6 +11838,24 @@ window.addEventListener("DOMContentLoaded", () => {
     vociNoteTooltipEl.hidden = true;
   });
 
+  vociBodyEl.addEventListener("contextmenu", (event) => {
+    const cell = event.target.closest("td.voci-cell-open-focus");
+    if (!cell) return;
+    event.preventDefault();
+    const idVoce = Number(cell.dataset.idVoce);
+    const item = voci.find((voce) => voce.idVoce === idVoce);
+    if (!item) return;
+    const testo = String(item.voce || "").trim();
+    mostraVoceBrevePopup({
+      titolo: String(item.voceAbbreviata || "").trim() || `Voce ${item.idVoce}`,
+      testo: testo || "Nessun testo per esteso.",
+      unita: String(item.unitaMisura || "").trim() || "-",
+      prezzo: formatEuro2(Number(item.prezzo) || 0),
+      x: event.clientX,
+      y: event.clientY,
+    });
+  });
+
   vociBodyEl.addEventListener("dblclick", (event) => {
     if (event.target.closest("button, input, select, textarea")) return;
     const trVoce = event.target.closest("tr.voci-row-principale");
@@ -12427,9 +12585,20 @@ window.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  async function avviaStampaPdfVoci(showPrices) {
+    const groups = filtraGruppiConContenuto(buildVociGroupsByCapitolo(voci, archivioCapitoli));
+    const capitoliSelezionati = await chiediCapitoliPerPdfStampa({
+      groups,
+      capitoli: archivioCapitoli,
+      titoloPdf: showPrices ? "COMPLETO" : "SOLO QUANTITA",
+    });
+    if (!capitoliSelezionati) return;
+    await openVociPdf({ showPrices, capitoliSelezionati });
+  }
+
   apriPdfVociButtonEl?.addEventListener("click", async () => {
     try {
-      await openVociPdf({ showPrices: true });
+      await avviaStampaPdfVoci(true);
     } catch (error) {
       console.error(error);
       window.alert("Creazione PDF non riuscita. Verifica che esista il file locale /src/vendor/jspdf.umd.min.js.");
@@ -12438,7 +12607,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
   apriPdfVociQuantitaButtonEl?.addEventListener("click", async () => {
     try {
-      await openVociPdf({ showPrices: false });
+      await avviaStampaPdfVoci(false);
     } catch (error) {
       console.error(error);
       window.alert("Creazione PDF non riuscita. Verifica che esista il file locale /src/vendor/jspdf.umd.min.js.");

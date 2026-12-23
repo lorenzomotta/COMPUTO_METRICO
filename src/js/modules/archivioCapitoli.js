@@ -372,6 +372,28 @@ export function filtraGruppiConContenuto(groups) {
 }
 
 /**
+ * Tiene solo i capitoli scelti per la stampa.
+ * Se un livello è scelto, resta anche il capitolo sopra (come intestazione).
+ * Le voci si stampano solo se quel capitolo o livello è spuntato.
+ *
+ * @param {{ key: string, antenati?: string[], voci: object[] }[]} groups
+ * @param {Iterable<string> | null | undefined} chiaviSelezionate
+ */
+export function filtraGruppiPerCapitoliSelezionati(groups, chiaviSelezionate) {
+  const lista = Array.isArray(groups) ? groups : [];
+  if (chiaviSelezionate == null) return lista;
+  const scelte = chiaviSelezionate instanceof Set ? chiaviSelezionate : new Set(chiaviSelezionate);
+  return lista
+    .filter((g) => {
+      if (scelte.has(g.key)) return true;
+      return lista.some(
+        (altro) => scelte.has(altro.key) && (altro.antenati || []).includes(g.key),
+      );
+    })
+    .map((g) => (scelte.has(g.key) ? g : { ...g, voci: [] }));
+}
+
+/**
  * Etichetta stampa/elenco: "1.2" oppure "1.2.3" se c’è un livello.
  * Senza capitolo resta solo il numero della voce.
  * @param {{ sequenzaLabel: string | number | null }} group
