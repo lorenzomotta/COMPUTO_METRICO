@@ -8429,7 +8429,8 @@ window.addEventListener("DOMContentLoaded", () => {
           true,
           totalFontSize + 0.5,
         );
-        y += detailLineH + 5.5;
+        y += detailLineH + 8;
+        y += 12;
 
         const totaleRamo = (chiave) => {
           let somma = Number(totaliPerGruppoPdf.get(chiave) || 0);
@@ -8441,19 +8442,18 @@ window.addEventListener("DOMContentLoaded", () => {
           return somma;
         };
 
-        doc.addPage();
-        let yRiep = marginTop + 8;
         const ensureSpazioRiepilogo = (needed) => {
-          if (yRiep + needed <= pageHeight - marginBottom) return;
+          if (y + needed <= pageHeight - marginBottom) return;
           doc.addPage();
-          yRiep = marginTop + 8;
-          drawText(marginLeft, yRiep, "RIEPILOGO", true, 12);
-          yRiep += 8;
+          y = marginTop + 8;
+          drawText(marginLeft, y, "RIEPILOGO", true, 12);
+          y += 8;
         };
-        drawText(marginLeft, yRiep, "RIEPILOGO", true, 12);
-        yRiep += 9;
-        drawText(marginLeft, yRiep, "Totali di capitolo", false, 9);
-        yRiep += 7;
+        ensureSpazioRiepilogo(30);
+        drawText(marginLeft, y, "RIEPILOGO", true, 12);
+        y += 9;
+        drawText(marginLeft, y, "Totali di capitolo", false, 9);
+        y += 7;
 
         const capitoliRadiceStampati = voicesGroups.filter(
           (g) => g.capitolo != null && (Number(g.profondita) || 0) === 0,
@@ -8475,31 +8475,31 @@ window.addEventListener("DOMContentLoaded", () => {
           const titoloLines = doc.splitTextToSize(normalizePdfText(titoloRadice), contentWidth - 42);
           titoloLines.forEach((line, idx) => {
             ensureSpazioRiepilogo(6);
-            drawText(marginLeft, yRiep, line, true, 10);
+            drawText(marginLeft, y, line, true, 10);
             if (idx === 0) {
               drawTextRight(
                 pageWidth - marginRight,
-                yRiep,
+                y,
                 `€. ${fmtEuroAmount(totRadice)}`,
                 true,
                 10,
               );
             }
-            yRiep += 5.4;
+            y += 5.4;
           });
 
           if (figliConTotale.length > 0) {
             if (totaliPerGruppoPdf.has(radice.key)) {
               ensureSpazioRiepilogo(6);
-              drawText(marginLeft + 8, yRiep, `Voci del capitolo ${radice.sequenzaLabel}`, false, 9);
+              drawText(marginLeft + 8, y, `Voci del capitolo ${radice.sequenzaLabel}`, false, 9);
               drawTextRight(
                 pageWidth - marginRight,
-                yRiep,
+                y,
                 `€. ${fmtEuroAmount(totaliPerGruppoPdf.get(radice.key) || 0)}`,
                 false,
                 9,
               );
-              yRiep += 5;
+              y += 5;
             }
             for (const figlio of figliConTotale) {
               const totFiglio = totaliPerGruppoPdf.has(figlio.key)
@@ -8513,47 +8513,47 @@ window.addEventListener("DOMContentLoaded", () => {
               );
               figlioLines.forEach((line, idx) => {
                 ensureSpazioRiepilogo(6);
-                drawText(xFiglio, yRiep, line, false, 9);
+                drawText(xFiglio, y, line, false, 9);
                 if (idx === 0) {
                   drawTextRight(
                     pageWidth - marginRight,
-                    yRiep,
+                    y,
                     `€. ${fmtEuroAmount(totFiglio)}`,
                     false,
                     9,
                   );
                 }
-                yRiep += 5;
+                y += 5;
               });
             }
           }
-          yRiep += 2.2;
+          y += 2.2;
         }
 
         const gruppoSenza = voicesGroups.find((g) => g.key === CAPITOLO_SENZA_KEY);
         if (gruppoSenza && totaliPerGruppoPdf.has(CAPITOLO_SENZA_KEY)) {
           ensureSpazioRiepilogo(8);
-          drawText(marginLeft, yRiep, "Senza capitolo", true, 10);
+          drawText(marginLeft, y, "Senza capitolo", true, 10);
           drawTextRight(
             pageWidth - marginRight,
-            yRiep,
+            y,
             `€. ${fmtEuroAmount(totaliPerGruppoPdf.get(CAPITOLO_SENZA_KEY) || 0)}`,
             true,
             10,
           );
-          yRiep += 7;
+          y += 7;
         }
 
         ensureSpazioRiepilogo(12);
-        yRiep += 2;
+        y += 2;
         doc.setDrawColor(40, 60, 90);
         doc.setLineWidth(0.3);
-        doc.line(marginLeft, yRiep, pageWidth - marginRight, yRiep);
-        yRiep += 7;
-        drawText(marginLeft, yRiep, "TOTALE", true, 11);
+        doc.line(marginLeft, y, pageWidth - marginRight, y);
+        y += 7;
+        drawText(marginLeft, y, "TOTALE", true, 11);
         drawTextRight(
           pageWidth - marginRight,
-          yRiep,
+          y,
           `€. ${fmtEuroAmount(totaleComplessivoComputo)}`,
           true,
           11,
